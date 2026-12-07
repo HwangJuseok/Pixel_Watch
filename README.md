@@ -1,6 +1,7 @@
 <div align="center">
 
-# 🎯 수강신청 빈자리 감지기 (Pixel Watch)
+# 🎯 Pixel Watch (수강신청 빈자리 감지기)
+
 ### Image-based Seat Availability Detector for Course Registration
 
 **"새로고침 대신, 픽셀이 대신 지켜봅니다."**
@@ -22,19 +23,19 @@
 
 ## 📖 목차
 
-1. [프로젝트 심층 소개 (Overview)](#-프로젝트-심층-소개-overview)
-2. [사용 기술 및 라이브러리 (Tech Stack)](#-사용-기술-및-라이브러리-tech-stack--dependencies)
-3. [핵심 기능 및 상세 로직 (Key Features & Logic)](#-핵심-기능-및-상세-로직-key-features--logic)
-4. [프로젝트 구조 (Directory Structure)](#-프로젝트-구조-및-파일-설명-directory-structure)
-5. [Getting Started](#-getting-started-설치-및-실행-가이드)
-6. [Troubleshooting & Dev Log](#-troubleshooting--dev-log-트러블슈팅-및-개발-일지)
-7. [주의 사항 (Disclaimer)](#️-주의-사항-disclaimer)
+- [1. 프로젝트 심층 소개 (Overview)](#-1-프로젝트-심층-소개-overview)
+- [2. 사용 기술 및 라이브러리 (Tech Stack & Dependencies)](#-2-사용-기술-및-라이브러리-tech-stack--dependencies)
+- [3. 핵심 기능 및 상세 로직 (Key Features & Logic)](#️-3-핵심-기능-및-상세-로직-key-features--logic)
+- [4. 프로젝트 구조 및 파일 설명 (Directory Structure)](#-4-프로젝트-구조-및-파일-설명-directory-structure)
+- [5. Getting Started (설치 및 실행 가이드)](#-5-getting-started-설치-및-실행-가이드)
+- [6. Troubleshooting & Dev Log (트러블슈팅 및 개발 일지)](#️-6-troubleshooting--dev-log-트러블슈팅-및-개발-일지)
+- [7. 주의 사항 (Disclaimer)](#️-7-주의-사항-disclaimer)
 
 ---
 
-## 🔍 프로젝트 심층 소개 (Overview)
+## 🔍 1. 프로젝트 심층 소개 (Overview)
 
-### 어떤 문제를 해결하는가?
+### 1-1. 어떤 문제를 해결하는가?
 
 대학교 **수강신청**은 인기 과목의 경우 정원이 순식간에 마감되고, 이후 수강 정정 기간(강의 취소/변경)에 **빈자리(TO)** 가 나오는 순간을 사람이 직접 화면을 응시하며 F5(새로고침)를 반복 클릭해서 잡아야 합니다.
 
@@ -44,7 +45,7 @@
 
 `pixel_watch.py`는 이 문제를 **OCR이나 서버 API 호출이 아닌, 화면 픽셀 자체를 비교하는 방식**으로 해결합니다. 특정 화면 영역(수강신청 리스트의 "정원" 텍스트가 표시되는 좌표)을 캡처해두고, 이후 동일 좌표를 주기적으로 재캡처하여 **이미지가 조금이라도 달라지면(= 숫자가 바뀌면) 즉시 감지**하는 방식입니다.
 
-### 전체 작동 흐름 (Architecture Flow) — 시나리오
+### 1-2. 전체 작동 흐름 (Architecture Flow) — 시나리오
 
 이 프로그램은 크게 **3단계 파이프라인**으로 설계되어 있으며, 각 단계는 `threading.Thread`로 분리되어 Tkinter GUI가 멈추지 않도록(Non-blocking) 처리됩니다.
 
@@ -87,7 +88,7 @@
 
 ---
 
-## 🧰 사용 기술 및 라이브러리 (Tech Stack & Dependencies)
+## 🧰 2. 사용 기술 및 라이브러리 (Tech Stack & Dependencies)
 
 `pixel_watch.py`의 `import` 구문을 기준으로 분석한 스택입니다. (별도 `requirements.txt`는 저장소에 없어 소스 코드 기반으로 정리했습니다.)
 
@@ -109,38 +110,38 @@
 
 ---
 
-## ⚙️ 핵심 기능 및 상세 로직 (Key Features & Logic)
+## ⚙️ 3. 핵심 기능 및 상세 로직 (Key Features & Logic)
 
-### 1. 좌표 기반 ROI(관심영역) 캡처
+### 3-1. 좌표 기반 ROI(관심영역) 캡처
 - `capture_screen()` 함수가 핵심 유틸리티로, `self.region`(x, y, width, height)을 인자로 `pyautogui.screenshot(region=...)`을 호출합니다.
 - 반환된 PIL 이미지를 `np.array()`로 변환 후 `cv2.cvtColor(img, cv2.COLOR_RGB2GRAY)`로 흑백 변환합니다. 색상 정보를 버리는 이유는 (1) 연산량 감소, (2) 색상 안티앨리어싱/렌더링 미세 차이에 따른 **오탐(false positive) 감소** 효과 때문입니다.
 
-### 2. 템플릿 매칭 기반 변화 감지 (핵심 알고리즘)
+### 3-2. 템플릿 매칭 기반 변화 감지 (핵심 알고리즘)
 - OCR로 숫자를 읽어 "0 → 1"을 비교하는 대신, `cv2.matchTemplate(ref, curr, cv2.TM_CCOEFF_NORMED)`을 사용해 **두 이미지가 픽셀 단위로 얼마나 유사한지(0.0~1.0)** 를 계산합니다.
 - `cv2.minMaxLoc(score)`로 최댓값(`max_val`)을 추출하고, **임계값 0.99**를 기준으로 판단합니다.
   - `max_val >= 0.99` → 동일한 화면(변화 없음) → 다음 줄로 이동
   - `max_val < 0.99` → 픽셀이 달라짐(숫자/텍스트 변경 추정) → **즉시 정지 및 알림**
 - 이 방식은 폰트, 언어, UI 테마에 관계없이 "달라졌다/안달라졌다"만 판단하면 되므로 **OCR보다 훨씬 빠르고 오류에 강합니다.**
 
-### 3. 핑퐁(왕복) 스캔 방식의 다중 과목 순회
+### 3-3. 핑퐁(왕복) 스캔 방식의 다중 과목 순회
 - `direction` 변수(`1` 또는 `-1`)를 이용해 `curr_idx`가 0 → `subject_count-1` → 0 순으로 왕복하도록 구현되어 있습니다.
 - 매 사이클마다 `pyautogui.press('down' 또는 'up')`으로 실제 방향키를 눌러 리스트 화면의 포커스를 이동시키므로, **웹페이지의 실제 스크롤/포커스 상태와 캡처 대상이 항상 일치**하도록 설계되어 있습니다.
 
-### 4. 논블로킹 GUI를 위한 스레드 분리 설계
+### 3-4. 논블로킹 GUI를 위한 스레드 분리 설계
 - `F2`/`ESC` 대기(`keyboard.wait`, `keyboard.is_pressed`)는 **블로킹 호출**이기 때문에 메인 스레드(Tkinter 이벤트 루프)에서 실행하면 창이 멈춥니다(Not Responding).
 - 이를 방지하기 위해 영역 설정(`logic_set_region`), 학습(`logic_learning`), 감시(`logic_monitoring`), 알람 사운드(`play_alarm_sound`)를 모두 `threading.Thread(..., daemon=True)`로 실행하여 **UI 반응성을 유지**합니다.
 - 단, Tkinter 위젯 갱신(팝업 띄우기 등)은 스레드-세이프하지 않으므로 `self.root.after(0, self.popup_learning_result)`처럼 **메인 스레드에 작업을 위임(schedule)** 하는 패턴을 사용했습니다.
 
-### 5. 실시간 타이머 & 로그 시스템
+### 3-5. 실시간 타이머 & 로그 시스템
 - `update_timer()`는 `root.after(100, ...)`로 자기 자신을 100ms마다 재호출하는 **재귀 스케줄링 패턴**으로 감시 경과 시간을 `HH:MM:SS` 형태로 갱신합니다.
 - `log()` 함수는 `datetime.now().strftime("[%H:%M:%S] ")`로 타임스탬프를 찍어 `ScrolledText`에 누적 출력하며, 매번 `state='disabled'`로 되돌려 **사용자의 직접 편집을 막는 읽기 전용 로그 콘솔**을 구현했습니다.
 
-### 6. 안전장치: 초기화(Reset) 흐름 강제
+### 3-6. 안전장치: 초기화(Reset) 흐름 강제
 - 빈자리가 감지되면 [초기화] 버튼을 제외한 모든 조작 버튼이 `disabled` 처리됩니다. 사용자가 실제로 수강신청을 완료했는지 확인하지 않은 채 **감시를 재개해 버리는 실수를 방지**하기 위한 UX 안전장치입니다.
 
 ---
 
-## 📂 프로젝트 구조 및 파일 설명 (Directory Structure)
+## 📁 4. 프로젝트 구조 및 파일 설명 (Directory Structure)
 
 ```bash
 sugangsinchung/
@@ -159,27 +160,27 @@ sugangsinchung/
 
 ---
 
-## 🚀 Getting Started (설치 및 실행 가이드)
+## 🚀 5. Getting Started (설치 및 실행 가이드)
 
-### 1️⃣ 사전 요구사항
+### 5-1. 사전 요구사항
 - OS: **Windows 10 / 11** (`winsound`, `keyboard` 전역 후킹 특성상 Windows 전용)
 - Python **3.9 이상** 권장
 
-### 2️⃣ 저장소 클론
+### 5-2. 저장소 클론
 
 ```bash
 git clone <이 저장소의 URL>
 cd sugangsinchung
 ```
 
-### 3️⃣ 가상환경 생성 (권장)
+### 5-3. 가상환경 생성 (권장)
 
 ```bash
 python -m venv venv
 venv\Scripts\activate
 ```
 
-### 4️⃣ 의존 라이브러리 설치
+### 5-4. 의존 라이브러리 설치
 
 저장소에 `requirements.txt`가 없으므로, 아래 명령어로 직접 설치합니다.
 
@@ -189,7 +190,7 @@ pip install pyautogui opencv-python numpy keyboard pillow
 
 > `tkinter`, `winsound`, `threading`, `time`, `datetime`은 Python 표준 라이브러리로 별도 설치가 필요 없습니다.
 
-### 5️⃣ 실행 (개발 모드)
+### 5-5. 실행 (개발 모드)
 
 > ⚠️ `keyboard` 라이브러리는 전역 키보드 후킹을 위해 **관리자 권한(Run as Administrator)** 이 필요할 수 있습니다.
 
@@ -197,14 +198,14 @@ pip install pyautogui opencv-python numpy keyboard pillow
 python pixel_watch.py
 ```
 
-### 6️⃣ 사용 방법 (앱 조작 순서)
+### 5-6. 사용 방법 (앱 조작 순서)
 
 1. **[1. 영역 설정]** 클릭 → 수강신청 리스트의 **좌상단**에 마우스를 놓고 `F2` → **우하단**에 놓고 `F2`
 2. **[2. 학습 시작]** 클릭 → 5개 과목 줄에 순서대로 커서를 맞추고 각각 `F2` 5회 입력 → 학습 이미지 팝업으로 검증
 3. **[3. 감시 시작]** 클릭 → 3초 카운트다운 후 자동 감시 시작 (필요 시 `ESC`로 즉시 중단)
 4. 빈자리 감지 시 **경고음 + 비교 이미지 팝업 + 알림창**이 뜨며, 신청 완료 후 **[↻ 초기화]** 버튼으로 재시작
 
-### 7️⃣ 실행 파일(.exe) 빌드
+### 5-7. 실행 파일(.exe) 빌드
 
 ```bash
 # 콘솔 창 없이(배포용, 권장)
@@ -218,42 +219,50 @@ pyinstaller pixel_watch.spec
 
 ---
 
-## 🛠️ Troubleshooting & Dev Log (트러블슈팅 및 개발 일지)
+## 🛠️ 6. Troubleshooting & Dev Log (트러블슈팅 및 개발 일지)
 
 프로젝트를 진행하며 실제로 마주쳤을 법한 기술적 이슈들과 코드에 반영된 해결 방식을 정리했습니다.
 
-### 🧩 이슈 1. "F2를 기다리는 동안 프로그램이 멈춰요 (Not Responding)"
+### 6-1. 🧩 "F2를 기다리는 동안 프로그램이 멈춰요 (Not Responding)"
 - **원인**: `keyboard.wait('f2')`는 키가 눌릴 때까지 **스레드를 블로킹**하는 동기 함수입니다. 이를 메인 스레드(Tkinter 이벤트 루프)에서 바로 호출하면 GUI 전체가 응답 없음 상태에 빠집니다.
 - **해결**: `start_set_region_thread()`, `start_learning_thread()`처럼 **버튼 클릭 → 별도 데몬 스레드 생성 → 그 안에서 블로킹 대기**하는 구조로 전면 분리했습니다. 덕분에 F2를 기다리는 동안에도 메인 창은 계속 응답 가능한 상태를 유지합니다.
 
-### 🧩 이슈 2. "스레드에서 팝업을 띄우면 창이 깨지거나 튕겨요"
+### 6-2. 🧩 "스레드에서 팝업을 띄우면 창이 깨지거나 튕겨요"
 - **원인**: Tkinter는 **스레드 세이프하지 않습니다.** 백그라운드 스레드에서 직접 `Toplevel()`이나 위젯을 생성/수정하면 예측 불가능한 크래시나 렌더링 오류가 발생할 수 있습니다.
 - **해결**: 학습 완료 시 `self.root.after(0, self.popup_learning_result)`, 빈자리 발견 시 `self.root.after(0, lambda: self.popup_comparison(...))` 형태로 **실제 UI 갱신은 항상 `after()`를 통해 메인 스레드 이벤트 루프에 위임**하도록 통일했습니다.
 
-### 🧩 이슈 3. "정원 숫자가 바뀐 게 아닌데도 자꾸 오탐(false alarm)이 떠요"
+### 6-3. 🧩 "정원 숫자가 바뀐 게 아닌데도 자꾸 오탐(false alarm)이 떠요"
 - **원인**: 초기에는 픽셀을 완전히 동일한지(`==`) 비교하는 방식을 고려했으나, 화면 렌더링 시 안티앨리어싱, 커서 깜빡임, 미세한 압축/색상 차이 등으로 **완전 동일 비교는 비현실적**이었습니다.
 - **해결**: `cv2.matchTemplate` + `TM_CCOEFF_NORMED`(정규화 상관계수) 방식으로 전환하고, 임계값을 `0.99`로 설정했습니다. 완전히 같은 화면은 보통 0.999~1.0에 수렴하고, 텍스트가 바뀌면 값이 뚜렷하게 하락하는 것을 실험적으로 확인하여 **오탐과 미탐 사이의 균형점**으로 0.99를 채택했습니다.
 
-### 🧩 이슈 4. "5개 과목을 어떻게 순서대로, 계속 도는 방식으로 검사할까?"
+### 6-4. 🧩 "5개 과목을 어떻게 순서대로, 계속 도는 방식으로 검사할까?"
 - **원인**: 단순히 `curr_idx`를 계속 증가시키면 리스트 끝에서 범위를 벗어나거나, 매번 맨 위로 스크롤을 되돌려야 해서 비효율적이었습니다.
 - **해결**: `direction` 플래그(`1`/`-1`)를 두어 **핑퐁(왕복) 방식**으로 방향키를 눌러가며 순회하도록 구현, 리스트 최상단/최하단에서 자연스럽게 방향을 전환하도록 처리했습니다.
 
-### 🧩 이슈 5. "빈자리를 놓치지 않았는지, 오작동은 아닌지 신뢰할 수가 없어요"
+### 6-5. 🧩 "빈자리를 놓치지 않았는지, 오작동은 아닌지 신뢰할 수가 없어요"
 - **원인**: 자동화 매크로 특성상 "정말 감지가 맞게 됐는지" 사용자가 눈으로 확인할 방법이 없으면 신뢰하고 쓰기 어렵습니다.
 - **해결**: `popup_learning_result()`(학습 검증용)와 `popup_comparison()`(발견 시 Before/After 비교용) 두 개의 시각화 팝업을 추가했습니다. `PIL.Image.resize(..., Image.Resampling.NEAREST)`로 저해상도 캡처 이미지를 **2배 확대**하여 육안 대조가 쉽도록 처리한 것이 포인트입니다.
 
-### 🧩 이슈 6. "감지 후에도 알람이 계속 울려서 시끄럽거나, 반대로 못 듣고 지나쳐요"
+### 6-6. 🧩 "감지 후에도 알람이 계속 울려서 시끄럽거나, 반대로 못 듣고 지나쳐요"
 - **원인**: `winsound.Beep`을 1회만 재생하면 자리를 비운 사이 놓칠 수 있고, 무한 반복하면 알아챈 뒤에도 계속 시끄럽습니다.
 - **해결**: `play_alarm_sound()`에서 **0.1초 간격, 10회 반복**으로 횟수를 제한한 비프음을 재생하도록 절충했고, 동시에 `root.attributes('-topmost', True)` + `focus_force()`로 **창을 강제 전면 배치**하여 소리를 놓치더라도 시각적으로 즉시 인지 가능하도록 이중 안전장치를 마련했습니다.
 
-### 🧩 이슈 7. "배포용 exe에서는 콘솔 창이 거슬려요"
+### 6-7. 🧩 "배포용 exe에서는 콘솔 창이 거슬려요"
 - **원인**: 개발 중에는 에러 로그 확인을 위해 콘솔이 필요하지만, 실사용 배포판에서는 검은 콘솔 창이 함께 뜨는 것이 지저분하고 사용자 경험을 해칩니다.
 - **해결**: `.spec` 파일을 **용도별로 분리**했습니다. 디버깅용 `pixel_watch.spec`은 `console=True`, 배포용 `sugangsinchung.spec`은 `console=False`로 설정하여 하나의 소스코드에서 두 가지 빌드 산출물을 관리합니다.
 
 ---
 
-## ⚠️ 주의 사항 (Disclaimer)
+## ⚠️ 7. 주의 사항 (Disclaimer)
 
 - 본 프로그램은 **개인 학습 및 편의 목적**으로 제작되었습니다.
 - 실제 대학/기관의 수강신청 시스템 이용 약관에 따라 **자동화 매크로 사용이 제한되거나 제재 대상이 될 수 있습니다.** 사용 전 소속 기관의 정책을 반드시 확인하시고, 사용에 따른 책임은 사용자 본인에게 있습니다.
 - `pyautogui.press`, `keyboard` 등을 통한 실제 키 입력을 수행하므로, 감시 중에는 **다른 작업 창을 조작하지 않는 것**을 권장합니다.
+
+---
+
+<div align="center">
+
+<sub>Made by <a href="https://github.com/HwangJuseok">황주석 (HwangJuseok)</a> · <a href="https://github.com/HwangJuseok?tab=repositories">다른 프로젝트 보기</a></sub>
+
+</div>
