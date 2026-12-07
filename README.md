@@ -145,8 +145,8 @@
 ```bash
 sugangsinchung/
 ├── .git/                     # Git 버전 관리 메타데이터 (커밋 히스토리, 브랜치 정보)
-├── build/                    # PyInstaller 빌드 시 생성되는 임시 중간 산출물 폴더 (배포용 아님)
-├── dist/                     # PyInstaller 최종 빌드 결과(.exe)가 생성되는 폴더 (배포용 실행 파일 위치)
+├── build/                    # (빌드 시 생성, 저장소에는 올리지 않음) PyInstaller 임시 중간 산출물
+├── dist/                     # (빌드 시 생성, 저장소에는 올리지 않음) PyInstaller 최종 실행 파일(.exe)
 ├── pixel_watch.py            # ⭐ 핵심 소스코드: GUI 구성 + 영역설정/학습/감시 로직 전체
 ├── pixel_watch.spec          # PyInstaller 빌드 설정 파일 (콘솔 모드 O, name='pixel_watch')
 ├── sugangsinchung.spec       # PyInstaller 빌드 설정 파일 (콘솔 모드 X = 창 숨김, name='sugangsinchung')
